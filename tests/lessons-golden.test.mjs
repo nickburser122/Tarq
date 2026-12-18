@@ -6,18 +6,18 @@ import { S, base, fresh, stats, tracks } from "./helpers.mjs";
 const LID = "en-qwerty";
 const LETTERS = "abcdefghijklmnopqrstuvwxyz ".split("");
 const EXPECTED = [
-  "d838661e034cf830",
-  "38ddb1da25d44481",
-  "caa271f43ea24923",
-  "6c463ac6b34af427",
-  "c18c0a9ac949b393",
-  "39795ccc10f88acd",
-  "cee497ff29e8524b",
-  "5aa081c46fe20e3c",
-  "90b5dadc658b2b71",
-  "f13de836b6ac2822",
-  "1a21be23463759e9",
-  "3f9e2ac63c10fe53"
+  "b47f1e0322315113",
+  "f5b9da6065dbaaeb",
+  "d864d5bac90cc9ed",
+  "34c3620a43c52036",
+  "a47b92a32f78960e",
+  "4adc2bd593ca0bb5",
+  "a203253f24638ade",
+  "2afda68890571e36",
+  "202fca99280859ef",
+  "a99e91f109559143",
+  "5be5d552ae2d5857",
+  "6865661bdad29da8"
 ];
 
 const NOW = 1700000000000;

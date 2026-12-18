@@ -8,6 +8,7 @@ import { activeKeys } from "./order.js";
 import { needOf, staleOf, statusOf } from "./skill.js";
 import { charStat, layoutData } from "./stats.js";
 import { weakWords } from "./weak.js";
+import { recallBook } from "./recall.js";
 
 function rand(n) {
   return Math.floor(rnd() * n);
@@ -439,8 +440,30 @@ function buildWords() {
     raw.push(w);
     words.push(decorate(w, ctx));
   }
+  const book = recallBook("letters");
+  if (share > 0 && !(layoutInfo().lang === "ar" ? ["digits", "punct", "dia"] : ["caps", "digits", "punct"]).some(id => st[id])) {
+    const due = Array.from(book.items).filter(([p, x]) => x.due <= book.round && aset.has(p[0]) && aset.has(p[1])).sort((a, b) => b[1].weight - a[1].weight);
+    let budget = Math.min(4, Math.floor(N / 5));
+    const protectedSlots = new Set();
+    for (const [pair] of due.slice(0, 3)) {
+      if (!budget) break;
+      let count = 0;
+      raw.forEach((w, i) => { if (w.includes(pair)) { count++; protectedSlots.add(i); } });
+      if (count >= 2) continue;
+      const choices = avail.filter(e => e.w.includes(pair) && !used.has(e.w)).sort((a, b) => a.len - b.len);
+      for (const { w } of choices) {
+        const i = raw.findIndex((v, j) => !protectedSlots.has(j) && (!focus || !v.includes(focus) || w.includes(focus)) && !focusPairs.some(p => v.includes(p)) && !focusTris.some(p => v.includes(p)));
+        if (i < 0) continue;
+        protectedSlots.add(i);
+        used.add(w);
+        raw[i] = words[i] = w;
+        budget--;
+        if (++count >= 2 || !budget) break;
+      }
+    }
+  }
   S.recent = (S.recent || []).concat([raw]).slice(-3);
   return { words, focus, focusPair };
 }
 
-export { LEVEL_EXP, buildWords, pickW, rand };
+export { LEVEL_EXP, buildContext, buildWords, genWord, pickW, poolFor, rand };

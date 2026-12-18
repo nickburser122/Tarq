@@ -6,8 +6,8 @@ import {
   allCharsOfLayout, charStat, errRate, layoutData, legacyChars, median, mergedStat, slowestInto
 } from "../engine/stats.js";
 import { pairRows } from "../engine/pairs.js";
-import { newLesson, stallInfo, unlockAnyway } from "../engine/tracks.js";
-import { U, bdi, clamp01, glyph, h, pct, render } from "./dom.js";
+import { newLesson, pairRound, stallInfo, unlockAnyway } from "../engine/tracks.js";
+import { U, bdi, clamp01, go, glyph, h, icon, pct, render } from "./dom.js";
 import { renderProgress } from "./progress.js";
 import { buildKeyboard, iso } from "./typer.js";
 
@@ -324,14 +324,17 @@ function renderPairs() {
   if (!out.length) return h("p", { class: "empty" }, t("p.empty"));
   const lang = layoutInfo().lang;
   const dash = h("td", { class: "num" }, "–");
+  const allowed = new Set(activeKeys());
   return h("div", { class: "tablewrap" }, h("table", null,
-    h("thead", null, h("tr", null, h("th", null, t("p.pair")), h("th", { class: "num" }, t("p.n")), h("th", { class: "num" }, t("p.speed")), h("th", { class: "num" }, t("p.diff")), h("th", { class: "num" }, t("p.swaps")))),
+    h("thead", null, h("tr", null, h("th", null, t("p.pair")), h("th", { class: "num" }, t("p.n")), h("th", { class: "num" }, t("p.speed")), h("th", { class: "num" }, t("p.diff")), h("th", { class: "num" }, t("p.swaps")), h("th", null, t("nav.practice")))),
     h("tbody", null, out.slice(0, 30).map(r => h("tr", null,
       h("td", { class: "g", lang, dir: lang === "ar" ? "rtl" : "ltr" }, r.k),
       h("td", { class: "num" }, nf(r.n)),
       r.m === null ? dash.cloneNode(true) : h("td", { class: "num" }, nf(r.m) + " " + t("ms")),
       r.d === null ? dash.cloneNode(true) : h("td", { class: "num" }, (r.d > 0 ? "+" : "−") + nf(Math.abs(r.d)) + " " + t("ms")),
-      r.swaps > 0 ? h("td", { class: "num" }, pct(r.swaps)) : dash.cloneNode(true))))));
+      r.swaps > 0 ? h("td", { class: "num" }, pct(r.swaps)) : dash.cloneNode(true),
+      h("td", null, r.k.length === 2 && allowed.has(r.k[0]) && allowed.has(r.k[1]) ? h("button", { type: "button", class: "btn", onclick: () => { pairRound(r.k); go("learn"); }, "aria-label": t("nav.practice") + " " + r.k }, icon("practice")) : "–")
+    )))));
 }
 
 function renderLessons() {

@@ -1,4 +1,4 @@
-import { S, layoutInfo, nf, t } from "../core/state.js";
+import { S, bilingual, layoutInfo, nf, t } from "../core/state.js";
 import { GEOM, LEFT_HAND } from "../data/layouts.js";
 import { model } from "../engine/model.js";
 import { gateOf, keyModel, skillOf, statusOf } from "../engine/skill.js";
@@ -8,7 +8,7 @@ import {
 } from "../engine/tracks.js";
 import { resultNodes } from "../features/code.js";
 import { fingerOf } from "../input/keys.js";
-import { U, glyph, go, h, pct, placeCaret, render, zenActive } from "./dom.js";
+import { U, glyph, go, h, icon, pct, placeCaret, render, zenActive } from "./dom.js";
 import { setSetting } from "./settings.js";
 
 function buildKeyboard(opts) {
@@ -40,7 +40,8 @@ function buildKeyboard(opts) {
   shifts.push(sl, sr);
   root.append(row(sl, GEOM[3].map(c => key(c)), sr));
   const space = h("div", { class: "k mod", style: "--w:6.25" }, h("span", { class: "kk" }));
-  root.append(row(spacer(3.75), space));
+  if (S.view === "learn" && !opts.onClick) root.append(row(mod(1.25, "Ctrl"), mod(1.25, "⌘"), mod(1.25, "Alt"), space, mod(1.25, "Alt"), mod(1.25, "⌘"), mod(1.25, "Fn"), mod(1.25, "Ctrl")));
+  else root.append(row(spacer(3.75), space));
   const api = {
     root, keys, shifts, space, layer: -1,
     update(layer) {
@@ -79,7 +80,7 @@ function setHint() {
 }
 
 function flowOn() {
-  return zenActive() && !!S.lesson && !S.lesson.code;
+  return (zenActive() || S.view === "learn") && !!S.lesson && !S.lesson.code;
 }
 
 function renderTyper(append) {
@@ -189,10 +190,14 @@ function buildStrip() {
   if (!strip) return;
   strip.textContent = "";
   strip.hidden = false;
+  strip.append(h("span", { class: "stripLabel" }, bilingual("Active keys", "المفاتيح النشطة")));
   const lid = S.settings.layout;
   const focus = S.lesson ? S.lesson.focus : null;
   const tr = learnTrack();
+  if (U.kb) U.kb.root.querySelectorAll(".available").forEach(k => k.classList.remove("available"));
   trackActive(tr).forEach(ch => {
+    const ref = layoutInfo().rev[ch];
+    if (ref && U.kb?.keys[ref.code]) U.kb.keys[ref.code].classList.add("available");
     const st = statusOf(charStat(lid, ch, false), ch);
     let cls = "chip";
     if (ch === focus) cls += " f";
@@ -258,6 +263,7 @@ function whyRaw(l) {
 function whyInfo() {
   const l = S.lesson;
   if (!l || l.code) return null;
+  if (l.drill) return { text: bilingual("Pair: ", "الثنائي: ") + iso(l.drill), detail: bilingual("One round, then adaptive lessons.", "جولة واحدة، ثم دروس تكيفية.") };
   if (l.whyRaw === undefined) l.whyRaw = whyRaw(l);
   const r = l.whyRaw;
   if (!r) return null;
@@ -277,7 +283,7 @@ function updateWhy() {
   el.hidden = !w;
   if (!w) return;
   el.setAttribute("aria-expanded", S.whyOpen ? "true" : "false");
-  el.append(w.text);
+  el.append(icon("target"), w.text);
   if (S.whyOpen) el.append(h("span", { class: "whyd" }, w.detail));
 }
 
@@ -289,7 +295,17 @@ function updateMeta() {
   if (r) el.append(...resultNodes(r));
 }
 
+function updateMeter() {
+  const el = document.getElementById("wordCount"), l = S.lesson;
+  if (!el || !l) return;
+  const total = l.chars.filter(c => c === " ").length + 1;
+  const count = l.chars.slice(0, l.idx).filter(c => c === " ").length;
+  el.replaceChildren(h("bdi", { dir: "ltr" }, h("strong", null, nf(count)), " / " + nf(total)), bilingual(" words", " كلمة"));
+  document.getElementById("dial").style.setProperty("--portion", Math.max(3, l.idx / l.chars.length * 100) + "%");
+}
+
 function updateLive() {
+  updateMeter();
   const el = document.getElementById("live");
   if (!el) return;
   const l = S.lesson;

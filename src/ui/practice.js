@@ -1,20 +1,22 @@
-import { S, t } from "../core/state.js";
+import { S, bilingual, nf, t } from "../core/state.js";
 import { claimLease, scheduleSave } from "../core/storage.js";
 import { newCodeLesson } from "../engine/code.js";
 import { startFromFirstKeys } from "../engine/order.js";
 import { handleChar, needsEscConfirm } from "../engine/session.js";
 import { layoutData } from "../engine/stats.js";
 import { learnTrack, newLesson, trackList } from "../engine/tracks.js";
-import { codeHooks, stopCodeClock, updateClock } from "../features/code.js";
+import { LAYOUT_BY_LANG } from "../data/layouts.js";
+import { codeHooks, dropdown, stopCodeClock, updateClock } from "../features/code.js";
 import { codeMode, freeHooks, newFreeLesson, renderPreview } from "../features/free.js";
 import { scOnKey } from "../features/shortcuts.js";
 import { extraToggles, startSteps, stepsOnKey } from "../features/steps.js";
 import { backspaceLesson, produceChars, shiftAccount } from "../input/keys.js";
 import { isShortcut } from "../input/modifiers.js";
-import { U, go, h, quietNote, render, startPlacement, typingFade, zenActive, zenEsc } from "./dom.js";
+import { U, go, h, icon, quietNote, render, startPlacement, typingFade, zenActive, zenEsc } from "./dom.js";
 import { endSessionIfDue } from "./session.js";
 import { seg } from "./stats.js";
-import { langSeg, onTestKey } from "./test.js";
+import { setSetting } from "./settings.js";
+import { onTestKey } from "./test.js";
 import {
   buildKeyboard, buildStrip, caretLearn, paint, renderTyper, setHint, updateLive, updateMeta,
   updateWhy
@@ -35,6 +37,31 @@ function trackBar() {
   return h("div", { class: "tracks" }, box, note ? h("p", { class: "msg", id: "trnote" }, note) : null);
 }
 
+function lessonTools() {
+  const st = S.settings;
+  const lang = dropdown(["en", "ar"].map(v => ({ v, l: t("o.lang." + v) })), st.lang, v => {
+    if (v === st.lang) return;
+    U.memo[st.lang] = st.layout;
+    setSetting("layout", U.memo[v] || LAYOUT_BY_LANG[v][0]);
+    S.test = null;
+    render();
+  }, bilingual("Language", "اللغة"));
+  lang.querySelector("button").prepend(icon("globe"));
+  return h("div", { class: "lessonTools" }, lang, trackBar());
+}
+
+function lessonMeter() {
+  const reset = bilingual("New lesson", "درس جديد");
+  return h("div", { class: "meter" }, h("span", { id: "dial", "aria-hidden": "true" }), h("span", { id: "wordCount" }), h("span", { class: "rule" }), h("button", { class: "ibtn", type: "button", title: reset, "aria-label": reset, onclick: restartLesson }, icon("restart")), h("button", { class: "ibtn", type: "button", title: t("tool.zen"), "aria-label": t("tool.zen"), onclick: () => document.getElementById("zenbtn").click() }, icon("zen")));
+}
+
+function lessonDock(fresh) {
+  const st = S.settings;
+  return h("div", { class: "dock" }, h("button", { type: "button", "aria-pressed": String(st.keyboard), onclick: () => { st.keyboard = !st.keyboard; scheduleSave(); render(); } }, icon("practice"), bilingual("Keyboard", "لوحة المفاتيح"), h("i")),
+    h("button", { type: "button", onclick: () => { S.keysUI.tab = "progress"; go("keys"); } }, icon("stats"), bilingual("Progress", "التقدم")),
+    h("button", { type: "button", onclick: () => fresh ? document.querySelector(".place").showModal() : startSteps() }, icon("book"), bilingual("First steps", "الخطوات الأولى")));
+}
+
 function renderPractice() {
   if (S.lesson && (S.lesson.code || S.lesson.free)) newLesson();
   U.typer = h("div", { class: "typer", id: "typer", tabindex: "0", role: "textbox", "aria-readonly": "true", "aria-label": t("a.typer") });
@@ -45,9 +72,12 @@ function renderPractice() {
   const LP = layoutData(lidP);
   const fresh = !LP.placed && !Object.keys(LP.chars).length && !S.data.lessons.some(l => l.lid === lidP);
   U.main.append(...[
-    h("div", { class: "cfg" }, langSeg(), ...extraToggles()),
-    trackBar(),
-    fresh ? h("div", { class: "place" },
+    lessonTools(),
+    h("div", { class: "cfg extras" }, ...extraToggles()),
+    fresh ? h(
+      "dialog",
+      { class: "place", onkeydown: e => e.stopPropagation(), "aria-label": bilingual("First steps", "الخطوات الأولى") },
+      h("button", { type: "button", class: "ibtn", "aria-label": bilingual("Close", "إغلاق"), onclick: e => e.currentTarget.closest("dialog").close() }, "×"),
       h("button", { type: "button", class: "btn", onclick: startSteps }, t(S.data.onboard === "steps" && S.data.onboardStep > 0 ? "fs.resume" : "fs.new")),
       h("button", { type: "button", class: "btn", onclick: () => {
         startFromFirstKeys();
@@ -59,12 +89,18 @@ function renderPractice() {
         startPlacement();
       } }, t("fs.know")),
       h("span", { class: "msg" }, t("pl.note"))) : null,
-    h("div", { class: "card pcard" },
-      h("div", { class: "strip", id: "strip" }),
-      h("button", { type: "button", class: "why", id: "why", hidden: true, "aria-expanded": "false", onmousedown: e => e.preventDefault(), onclick: () => { S.whyOpen = !S.whyOpen; updateWhy(); } }),
+    h(
+      "div",
+      { class: "card pcard" },
+      h("div", { class: "lessonHead" }, h("div", { class: "strip", id: "strip" }), lessonMeter()),
       stage,
-      h("div", { class: "meta", "aria-live": "off" }, h("span", { id: "result" }), h("span", { id: "live", class: "live" }))),
-    kbwrap
+      h("div", { class: "footline" }, h("button", { type: "button", class: "why", id: "why", hidden: true, "aria-expanded": "false", onmousedown: e => e.preventDefault(), onclick: () => {
+        S.whyOpen = !S.whyOpen;
+        updateWhy();
+      } }),
+      h("div", { class: "meta", "aria-live": "off" }, h("span", { id: "result" }), h("span", { id: "live", class: "live" })))
+    ),
+    kbwrap, lessonDock(fresh)
   ].filter(Boolean));
   const hw = hwNote();
   if (hw) U.main.prepend(hw);
@@ -127,6 +163,8 @@ function restartLesson() {
   newLesson();
   if (U.typer) {
     renderTyper();
+    buildStrip();
+    updateWhy();
     updateLive();
     setHint();
   }

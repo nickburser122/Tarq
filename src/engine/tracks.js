@@ -7,7 +7,8 @@ import { carrierCtx, carrierWord, classKeys, punctPatterns, symbolPatterns } fro
 import { activeKeys, currentK, currentOrder, setK } from "./order.js";
 import { RECENT_LESSONS, gateOf, lessonAccuracyOk, needOf, skillOf, statusOf } from "./skill.js";
 import { charStat, layoutData, recentAccuracy } from "./stats.js";
-import { buildWords, pickW, rand } from "./words.js";
+import { buildContext, buildWords, genWord, pickW, poolFor, rand } from "./words.js";
+import { weaveLesson } from "./recall.js";
 
 const TRACK_START = { capitals: 2, digits: 2, numpad: 3, punct: 2, symbols: 2, dia: 2 };
 
@@ -293,8 +294,32 @@ function newLesson() {
   emitLessonBuilt();
   const tr = learnTrack();
   const b = tr === "letters" ? buildWords() : buildTrackWords(tr);
-  const text = reviewBlend(b.words, tr).join(" ");
+  const text = weaveLesson(reviewBlend(b.words, tr), tr, b).join(" ");
   makeLesson(text.split(""), b, tr);
+}
+
+function pairRound(pair) {
+  const ctx = buildContext();
+  const options = poolFor(ctx.lex, ctx.aset, ctx.activeArr, ctx.minL, ctx.maxL, true);
+  const matches = options.filter(x => x.w.includes(pair)).sort((a, b) => a.len - b.len);
+  const reverse = pair[1] + pair[0];
+  const contrast = options.filter(x => !x.w.includes(pair) && x.w.includes(reverse));
+  const rest = options.filter(x => !x.w.includes(pair) && !x.w.includes(reverse));
+  const words = [];
+  const n = S.settings.lessonWords;
+  const bookOffset = rand(Math.max(1, rest.length));
+  for (let i = 0; i < n; i++) {
+    const j = Math.floor(i / 3);
+    if (i === 0) words.push(pair);
+    else if (i % 3 === 0) words.push(matches.length ? matches[(j - 1) % matches.length].w : pair);
+    else if (i % 3 === 2 && j % 2 === 1 && reverse !== pair) words.push(contrast.length ? contrast[Math.floor(j / 2) % contrast.length].w : reverse);
+    else words.push(rest.length ? rest[(i + bookOffset) % rest.length].w : genWord(ctx, pair[i % 2]));
+  }
+  S.settings.learnTracks.active = "letters";
+  scheduleSave();
+  emitLessonBuilt();
+  makeLesson(words.join(" ").split(""), { focus: null, focusPair: pair }, "letters");
+  S.lesson.drill = pair;
 }
 
 function newWordsLesson(list) {
@@ -343,5 +368,5 @@ function unlockAnyway() {
 }
 
 export {
-  advanceTrack, learnTrack, newLesson, newWordsLesson, setTrackK, stallInfo, trackActive, trackK, trackKeys, trackList, unlockAnyway
+  advanceTrack, learnTrack, newLesson, newWordsLesson, pairRound, setTrackK, stallInfo, trackActive, trackK, trackKeys, trackList, unlockAnyway
 };

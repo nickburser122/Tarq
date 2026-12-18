@@ -252,11 +252,11 @@ test("strict unlocking holds an inaccurate typist and says why", () => {
   base.seedRng(11);
   tracks.newLesson();
   typeLesson(300, 0.15, 80);
-  assert.equal(order.currentK(), 4);
+  assert.equal(order.currentK(), 6);
   const info = tracksModule.stallInfo();
   assert.equal(info.kind, "key");
   assert.ok(info.acc < info.target);
-  assert.equal(info.n, 4);
+  assert.equal(info.n, 6);
 });
 
 test("strict unlocking holds a slow typist and reports the speed gap", () => {
@@ -264,7 +264,7 @@ test("strict unlocking holds a slow typist and reports the speed gap", () => {
   base.seedRng(11);
   tracks.newLesson();
   typeLesson(900, 0.01, 80);
-  assert.equal(order.currentK(), 4);
+  assert.equal(order.currentK(), 6);
   const info = tracksModule.stallInfo();
   assert.equal(info.kind, "speed");
   assert.ok(info.ms > info.gate);

@@ -6,6 +6,7 @@ import { gateUnlock, noteSession, resetSitting } from "./fatigue.js";
 import { activeKeys, currentK, currentOrder, setK } from "./order.js";
 import { lessonAccuracyOk, pauseMs, statusOf } from "./skill.js";
 import { charStat, layoutData, median, stampPush, sum } from "./stats.js";
+import { rememberTransitions } from "./recall.js";
 import { advanceTrack } from "./tracks.js";
 import { noteWork } from "./sessionlen.js";
 import { lessonWordItems, noteWords } from "./weak.js";
@@ -167,6 +168,7 @@ function finishLesson(ts, hooks) {
     hooks.finished();
     return;
   }
+  rememberTransitions(lesson);
   S.lastResult = { wpm, acc };
   S.data.lessons.push({ ts: Date.now(), lid: S.settings.layout, tr: lesson.track || "letters", wpm: Math.round(wpm * 10) / 10, acc: Math.round(acc * 1000) / 1000, n, ams: Math.round(dur) });
   if (S.data.lessons.length > 300) S.data.lessons.splice(0, S.data.lessons.length - 300);

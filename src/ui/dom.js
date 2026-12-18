@@ -198,13 +198,21 @@ function renderNav() {
       type: "button",
       "aria-current": S.view === v ? "page" : null,
       onclick: () => go(v)
-    }, t("nav." + v)));
+    }, icon(v), t("nav." + v)));
   });
 }
 
 const ICONS = {
   sun: [["circle", { cx: 12, cy: 12, r: 4 }], ["path", { d: "M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" }]],
-  zen: [["circle", { cx: 12, cy: 12, r: 7.5 }]],
+  learn: [["path", { d: "M2 9l10-5 10 5-10 5zM6 11v6q6 4 12 0v-6M22 9v7" }]],
+  practice: [["rect", { x: 2, y: 5, width: 20, height: 14, rx: 3 }], ["path", { d: "M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8" }]],
+  test: [["path", { d: "M3 17a10 10 0 1 1 18 0M12 15l5-6M5 11l1 1M12 6v2" }], ["circle", { cx: 12, cy: 15, r: 1.4 }]],
+  shortcuts: [["path", { d: "M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z" }]],
+  globe: [["circle", { cx: 12, cy: 12, r: 9.5 }], ["path", { d: "M2.5 12h19M12 2.5c-5 5-5 14 0 19 5-5 5-14 0-19Z" }]],
+  restart: [["path", { d: "M3 5v6h6M3.5 10a8.5 8.5 0 1 1 1.6 7" }]],
+  zen: [["path", { d: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" }]],
+  target: [["circle", { cx: 12, cy: 12, r: 9 }], ["circle", { cx: 12, cy: 12, r: 5 }], ["circle", { cx: 12, cy: 12, r: 1 }]],
+  book: [["path", { d: "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" }]],
   moon: [["path", { d: "M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z" }]],
   stats: [["path", { d: "M5 20v-8M12 20V4M19 20v-5" }]],
   sliders: [["path", { d: "M4 7h9M19 7h1M4 17h1M11 17h9" }], ["circle", { cx: 16, cy: 7, r: 2.2 }], ["circle", { cx: 8, cy: 17, r: 2.2 }]],
@@ -256,14 +264,12 @@ function zenEsc() {
 function renderTools() {
   U.tools.textContent = "";
   const cur = S.settings.theme;
-  const grp = h("div", { class: "iseg", role: "radiogroup", "aria-label": t("tool.theme") });
-  [["system", "system"], ["light", "sun"], ["dark", "moon"]].forEach(p => {
-    grp.append(h("button", {
-      type: "button", role: "radio", "aria-checked": String(cur === p[0]),
-      title: t("o.theme." + p[0]), "aria-label": t("o.theme." + p[0]),
-      onclick: () => setTheme(p[0])
-    }, icon(p[1])));
-  });
+  const themeNext = cur === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "light" : "dark") : cur === "dark" ? "light" : "system";
+  const themeBtn = h("button", {
+    type: "button", class: "ibtn",
+    title: t("tool.theme") + " · " + t("o.theme." + themeNext), "aria-label": t("tool.theme") + " · " + t("o.theme." + themeNext),
+    onclick: () => setTheme(themeNext)
+  }, icon(cur === "system" ? (themeNext === "dark" ? "moon" : "sun") : themeNext === "system" ? "system" : "sun"));
   const other = uiLang() === "ar" ? "en" : "ar";
   const ib = (v, ic, key) => h("button", {
     type: "button", class: "ibtn", title: t(key), "aria-label": t(key),
@@ -277,7 +283,7 @@ function renderTools() {
       render();
     }
   }, icon("zen"));
-  U.tools.append(ib("keys", "stats", "nav.stats"), grp, zenBtn, h("button", {
+  U.tools.append(ib("keys", "stats", "nav.stats"), themeBtn, zenBtn, h("button", {
     type: "button", class: "ibtn", lang: other,
     title: t("tool.lang"), "aria-label": t("tool.lang"),
     onclick: () => { setSetting("ui", other); render(); }
@@ -314,6 +320,7 @@ function render() {
   renderNav();
   stopTick();
   U.main.textContent = "";
+  U.main.dataset.view = S.view;
   U.typer = null;
   U.kb = null;
   if (S.view === "learn") renderPractice();
@@ -327,6 +334,6 @@ function render() {
 }
 
 export {
-  U, applyChrome, zenActive, zenEsc, bdi, clamp01, clearFade, glyph, go, h, mountShell, pct, placeCaret, quietNote, redoCaret, render,
+  U, applyChrome, zenActive, zenEsc, bdi, clamp01, clearFade, glyph, go, h, icon, mountShell, pct, placeCaret, quietNote, redoCaret, render,
   renderNav, startPlacement, typingFade
 };

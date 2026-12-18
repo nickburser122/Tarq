@@ -24,6 +24,10 @@ function uiLang() {
   return nav.toLowerCase().indexOf("ar") === 0 ? "ar" : "en";
 }
 
+function bilingual(en, ar) {
+  return uiLang() === "ar" ? ar : en;
+}
+
 function t(key) {
   const row = T[key];
   if (!row) return key;
@@ -66,4 +70,4 @@ function typeable(ch) {
   return !!layoutInfo().rev[ch];
 }
 
-export { S, emitLessonBuilt, layoutInfo, nf, onLessonBuilt, refreshDerived, t, typeable, uiLang };
+export { S, bilingual, emitLessonBuilt, layoutInfo, nf, onLessonBuilt, refreshDerived, t, typeable, uiLang };

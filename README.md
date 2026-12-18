@@ -1,6 +1,6 @@
 # Tarq
 
-A bilingual (English / Arabic) typing trainer. This project extends the self-contained `index.html` from [nickburser122/Tarq](https://github.com/nickburser122/Tarq) (main snapshot e953090). Open `index.html` directly or use `/` on a static host. No dependencies or network access are required. No public deployment URL has been assigned here. The upstream modular build and test harness are not included in this copy. Running the upstream build over this file would overwrite the changes.
+A bilingual (English / Arabic) typing trainer. This project extends the self-contained `index.html` from [nickburser122/Tarq](https://github.com/nickburser122/Tarq) (main snapshot e953090). Open `index.html` directly or use `/` on a static host. No dependencies or network access are required. No public deployment URL has been assigned here. The modular build under `src/` is included in this copy and implements every edition change listed below; `npm run build` regenerates `index.html` with all of them intact.
 
 ## This edition
 

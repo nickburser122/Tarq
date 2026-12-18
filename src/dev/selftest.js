@@ -702,7 +702,7 @@ function runSelfTest() {
     add("only a capital that follows a lowercase letter counts as a case step", S.data.layouts["en-qwerty:code"].chars[CASE_KEY].a === beforeA + 1);
 
     fresh("en-qwerty");
-    S.lesson = { chars: ["a", "B"], idx: 0, flag: new Uint8Array(2), mark: new Uint8Array(2), errTs: new Float64Array(2), start: 0, prevTs: null, errs: 0, focus: null, focusPair: null, done: false };
+    S.lesson = { chars: ["a", "B"], idx: 0, flag: new Uint8Array(2), mark: new Uint8Array(2), errTs: new Float64Array(2), cts: new Float64Array(2), start: 0, prevTs: null, errs: 0, focus: null, focusPair: null, track: "letters", done: false };
     handleChar("a", 1000, quiet);
     handleChar("B", 1150, quiet);
     add("letter lessons do not record case steps", !S.data.layouts["en-qwerty"].chars[CASE_KEY]);
@@ -980,7 +980,8 @@ function runSelfTest() {
     const viaLesson = S.lesson.chars.join("");
     seedRng(9);
     S.recent = [];
-    add("old extras settings map onto a mix and leave lesson text unchanged until a mix is set", S.settings.mix === null && lm.letters.on && lm.capitals.on && lm.digits.on && lm.punct.on && !lm.dia.on && !lm.symbols.on && !lm.code.on && viaLesson === buildWords().words.join(" "));
+    newLesson();
+    add("old extras settings map onto a mix and leave lesson text unchanged until a mix is set", S.settings.mix === null && lm.letters.on && lm.capitals.on && lm.digits.on && lm.punct.on && !lm.dia.on && !lm.symbols.on && !lm.code.on && viaLesson === S.lesson.chars.join(""));
     fresh("en-qwerty");
     layoutData("en-qwerty").k = 5;
     add("class key orders follow the plan", classKeys("digits").join("") === "4756382910" && classKeys("numpad").slice(0, 3).join("") === "546" && classKeys("symbols").length === 22 && classKeys("punct").indexOf("?") > 0 && classKeys("capitals").join("") === currentOrder().slice(0, 5).join("").toUpperCase() && fresh("ar-101") === undefined && classKeys("capitals").length === 0);
@@ -1430,7 +1431,7 @@ function runSelfTest() {
     S.data.onboard = "new";
     S.view = "learn";
     render();
-    const choices = Array.from(document.querySelectorAll(".place button"));
+    const choices = Array.from(document.querySelectorAll(".place .btn"));
     add("first launch offers three equal neutral choices", choices.map(b => b.textContent).join("|") === "New to touch typing|Start lessons from the first keys|I already touch type" && choices.every(b => b.className === "btn") && !choices.some(b => bannedRe5.test(b.textContent)));
     const orderBefore = S.settings.order;
     const startBefore = S.settings.startKeys;
@@ -1440,14 +1441,14 @@ function runSelfTest() {
     S.data.onboard = "new";
     S.view = "learn";
     render();
-    document.querySelectorAll(".place button")[2].click();
+    document.querySelectorAll(".place .btn")[2].click();
     add("claiming touch typing runs the existing placement test", S.view === "test" && S.data.onboard === "done");
     fresh("en-qwerty");
     S.data.onboard = "new";
     S.view = "learn";
     render();
     const before5 = JSON.stringify(S.data.layouts);
-    document.querySelectorAll(".place button")[0].click();
+    document.querySelectorAll(".place .btn")[0].click();
     add("choosing New to touch typing opens First steps and records the state", S.view === "steps" && stepIdx() === 0 && S.data.onboard === "steps" && sanitizeData(JSON.parse(JSON.stringify(S.data))).onboard === "steps");
     const kbHints = ["KeyF", "KeyJ"].every(c => U.kb.keys[c].classList.contains("hint")) && U.kb.root.classList.contains("fz") && U.kb.keys.KeyF.classList.contains("bump");
     press("KeyF", "f");
@@ -1943,7 +1944,7 @@ function runSelfTest() {
     const pairHead = Array.from(document.querySelectorAll("table th")).map(x => x.textContent);
     const pairBody = Array.from(document.querySelectorAll("table tbody tr")).map(r => Array.from(r.children).map(c => c.textContent));
     const swapRow = pairBody.find(r => r[0] === "er");
-    add("the Pairs view ranks by impact and shows swaps, with a dash where timing is missing", pairHead[pairHead.length - 1] === t("p.swaps") && !!swapRow && swapRow[2] === "–" && swapRow[4].indexOf("%") >= 0 && pairBody.some(r => r[0] === "th" && r[2].indexOf(t("ms")) >= 0), pairHead.join("|") + " " + JSON.stringify(pairBody));
+    add("the Pairs view ranks by impact and shows swaps, with a dash where timing is missing", pairHead[pairHead.length - 2] === t("p.swaps") && pairHead[pairHead.length - 1] === t("nav.practice") && !!swapRow && swapRow[2] === "–" && swapRow[4].indexOf("%") >= 0 && pairBody.some(r => r[0] === "th" && r[2].indexOf(t("ms")) >= 0), pairHead.join("|") + " " + JSON.stringify(pairBody));
     S.keysUI.tab = "kb";
     fresh("en-qwerty");
     fresh("en-qwerty");
@@ -2265,7 +2266,7 @@ function runSelfTest() {
     S.data = saved;
     S.view = "learn";
     render();
-    const resumeBtn = document.querySelector(".place button");
+    const resumeBtn = document.querySelector(".place .btn");
     add("leaving First steps part way is remembered and offered as Continue", S.data.onboard === "steps" && S.data.onboardStep === 2 && resumeBtn.textContent === "Continue First steps" && T["fs.resume"][1].length > 5 && sanitizeData({ onboardStep: 99 }).onboardStep === 4 && sanitizeData({ onboardStep: "x" }).onboardStep === 0);
     resumeBtn.click();
     add("Continue opens the step where you left off and finishing clears it", S.view === "steps" && S.steps.i === 2 && document.querySelector(".stepcard h2").textContent === "Reach");
