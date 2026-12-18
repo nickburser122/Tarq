@@ -1,6 +1,14 @@
 # Tarq
 
-A bilingual (English / Arabic) typing trainer. The source is split into ES modules under `src/` and built into a single self-contained `index.html` with no network access, no runtime dependencies and a strict Content-Security-Policy. All data stays in the browser's `localStorage`.
+A bilingual (English / Arabic) typing trainer. This project extends the self-contained `index.html` from [nickburser122/Tarq](https://github.com/nickburser122/Tarq) (main snapshot e953090). Open `index.html` directly or use `/` on a static host. No dependencies or network access are required. No public deployment URL has been assigned here. The upstream modular build and test harness are not included in this copy. Running the upstream build over this file would overwrite the changes.
+
+## This edition
+
+- Learn opens with three lines of practice, a word counter and an active-key strip. The keyboard distinguishes available keys from the next stroke. The toolbar switches language and track. Below the keyboard are Keyboard, Progress and First steps. New profiles default to six starting keys and 32px monospace text; saved preferences still apply.
+- The original generator and unlock rules remain. A session-only scheduler groups timings by layout and track. For within-word transitions it compares clean timings against the median and median absolute deviation of the current round. It ignores long pauses and samples following errors. Errors carry more weight than slow timings. Clean reviews expand the interval from one to two to four lessons, then retire the item. The queue is not persisted or exported.
+- The letters generator may substitute up to four words from the active vocabulary for due pairs. The sequencer reserves spaced positions for up to two pairs in distinct contexts when available, balances neighbouring loads and penalises repetitions. In Keys → Pairs, use the keyboard button beside an active letter pair for a single round with contrasting sequences. The next lesson resumes adaptive letters.
+- Data stays in the browser under the original `tarq:` keys. Use Settings → Data to export and import if moving between origins. No cloud sync.
+- Remaining validation: browser walkthrough of both directions and layouts, long-session typing, import/restore and comparison against the upstream simulation baseline. The new scheduler has not been benchmarked.
 
 ## What it does
 
@@ -24,7 +32,11 @@ While a key blocks progress it is the lesson's focus key: 60% of the words conta
 
 `npm run sim` prints a simulated-typist table comparing lessons to unlock all letters. `tests/sim.test.mjs` fails if a simulated typist stalls, is slower than the old engine's recorded results, or if lesson building leaves its time budget.
 
-## Commands
+## Upstream reference only
+
+The following commands, architecture and test paths describe the original GitHub repository, not files installed in this static project.
+
+### Commands
 
 ```
 npm install
@@ -37,7 +49,7 @@ npm run check        module boundary check
 
 `npm run build` writes `index.html` (committed, opens straight from disk) and a copy in `public/` (git-ignored, the output folder Vercel serves; see `vercel.json`). It also lints the source and fails on network calls, native dropdowns and best-result highlight styling, and it runs the module boundary check.
 
-## Architecture
+### Architecture
 
 Layers, lowest first. A module may import only from a lower layer or its own.
 
@@ -60,7 +72,7 @@ Data model, version 5 (`localStorage` keys `tarq:settings`, `tarq:data`, `tarq:c
 
 Everything read from storage or from an imported file passes through `sanitizeData` / `sanitizeSettings`. Settings that were removed (minimum samples, idle pause, review and extras rates, line height, strip and result switches, carrier, algorithm, assisted unlocking) are still read from old files and then ignored; the focus slider and word-length range map to the new Focus and Word length choices.
 
-## Tests
+### Tests
 
 - `tests/engine.test.mjs`: generators are compared with golden output recorded from the original single-file app, plus unlocking, test-mode maths, hostile data, import/export and settings migration.
 - `tests/history.test.mjs`: aggregates, backfill, personal bests, caps and sanitising.
