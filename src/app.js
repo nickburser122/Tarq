@@ -2,7 +2,7 @@ import { S, onLessonBuilt } from "./core/state.js";
 import { loadAll, onConflict, onStorageEvent, releaseLease, saveNow } from "./core/storage.js";
 import { newLesson } from "./engine/tracks.js";
 import { applyKbFade, clearShift, trackShift } from "./input/keys.js";
-import { U, applyChrome, clearFade, mountShell, quietNote, redoCaret, render } from "./ui/dom.js";
+import { U, applyChrome, clearFade, mountShell, quietNote, redoCaret, render, reseatGlyphs } from "./ui/dom.js";
 import { repaintPlates } from "./ui/plate.js";
 import { onKeyDown, setFocused } from "./ui/practice.js";
 
@@ -23,6 +23,7 @@ function boot() {
   window.addEventListener("resize", redoCaret);
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", repaintPlates);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(redoCaret);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", reseatGlyphs);
   window.addEventListener("blur", () => {
     setFocused(false);
     clearShift();

@@ -43,13 +43,21 @@ function plate(size) {
   let lesson = null;
   let seen = 0;
 
-  const disc = (r, from, to) => {
+  const disc = (r, from, to, teeth) => {
     const g = ctx.createLinearGradient(mid - r * 0.7, mid - r * 0.7, mid + r * 0.7, mid + r * 0.7);
     g.addColorStop(0, from);
     g.addColorStop(1, to);
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(mid, mid, r, 0, TAU);
+    if (teeth) {
+      const steps = teeth * 8;
+      for (let i = 0; i < steps; i++) {
+        const a = (TAU * i) / steps;
+        const d = r * (0.985 + 0.015 * Math.cos(a * teeth));
+        ctx.lineTo(mid + Math.cos(a) * d, mid + Math.sin(a) * d);
+      }
+      ctx.closePath();
+    } else ctx.arc(mid, mid, r, 0, TAU);
     ctx.fill();
   };
 
@@ -73,9 +81,9 @@ function plate(size) {
   const paint = () => {
     tone = tones();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    disc(outer, tone.hi, tone.lo);
-    disc(outer * 0.955, tone.lo, tone.hi);
-    disc(outer * 0.935, tone.hi, tone.mid);
+    disc(outer, tone.hi, tone.lo, size >= 100 ? 64 : 0);
+    disc(outer * 0.945, tone.lo, tone.hi);
+    disc(outer * 0.93, tone.hi, tone.mid);
     const guide = Math.max(0.5, dpr * 0.75);
     for (let i = 0; i < marks.length; i++) {
       if (marks[i]) {

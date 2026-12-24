@@ -52,6 +52,61 @@ function glyph(ch) {
   return /[ً-ْٰ]/.test(ch) ? "ـ" + ch : ch;
 }
 
+const AR_LETTER = /[\u0621-\u063F\u0641-\u064A]/;
+const SEATED = ".kk, .chip, .kchip b, .tools .ibtn[lang]";
+const seats = new Map();
+let seatPen = null;
+let seatQueued = false;
+
+function baselineDrop(text, style) {
+  const mark = h("i", { style: "display:inline-block;width:0;height:0;vertical-align:baseline" });
+  const box = h("div", { "aria-hidden": "true", style: "position:absolute;top:0;left:0;visibility:hidden;white-space:nowrap;font-size:100px;line-height:1" }, text, mark);
+  box.style.fontFamily = style.fontFamily;
+  box.style.fontWeight = style.fontWeight;
+  document.body.append(box);
+  const b = box.getBoundingClientRect();
+  const drop = mark.getBoundingClientRect().bottom - (b.top + b.height / 2);
+  box.remove();
+  return drop;
+}
+
+function seatOf(text, style) {
+  const font = style.fontWeight + " 100px " + style.fontFamily;
+  const key = font + text;
+  if (seats.has(key)) return seats.get(key);
+  if (!seatPen) seatPen = document.createElement("canvas").getContext("2d");
+  seatPen.font = font;
+  const m = seatPen.measureText(text);
+  const ink = m.actualBoundingBoxAscent - m.actualBoundingBoxDescent;
+  const pad = (ink - 2 * baselineDrop(text, style)) / 100;
+  seats.set(key, Number.isFinite(pad) ? pad : 0);
+  return seats.get(key);
+}
+
+function seatNow() {
+  seatQueued = false;
+  document.querySelectorAll(SEATED).forEach(el => {
+    const text = el.textContent;
+    if (!AR_LETTER.test(text)) {
+      if (el.style.paddingBlock) el.style.paddingBlock = "";
+      return;
+    }
+    const pad = seatOf(text, getComputedStyle(el));
+    el.style.paddingBlock = pad < 0 ? "0 " + (-pad).toFixed(3) + "em" : pad.toFixed(3) + "em 0";
+  });
+}
+
+function seatGlyphs() {
+  if (seatQueued) return;
+  seatQueued = true;
+  queueMicrotask(seatNow);
+}
+
+function reseatGlyphs() {
+  seats.clear();
+  seatGlyphs();
+}
+
 function ensureCaret(box) {
   let c = box.querySelector(":scope > .caret");
   if (!c) {
@@ -298,6 +353,7 @@ function renderTools() {
     title: t("tool.lang"), "aria-label": t("tool.lang"),
     onclick: () => { setSetting("ui", other); render(); }
   }, other === "ar" ? "ع" : "EN"), ib("settings", "sliders", "nav.settings"));
+  seatGlyphs();
 }
 
 function startPlacement() {
@@ -342,9 +398,10 @@ function render() {
   else if (S.view === "shortcuts") renderShortcuts();
   else if (S.view === "keys") renderKeys();
   else renderSettings();
+  seatGlyphs();
 }
 
 export {
   U, applyChrome, zenActive, zenEsc, bdi, clamp01, clearFade, glyph, go, h, icon, mountShell, pct, placeCaret, quietNote, redoCaret, render,
-  renderNav, startPlacement, typingFade
+  renderNav, reseatGlyphs, seatGlyphs, startPlacement, typingFade
 };

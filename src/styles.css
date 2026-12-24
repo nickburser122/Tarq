@@ -145,6 +145,8 @@ button { appearance: none; border: 0; background: none; padding: 0; cursor: poin
 .ibtn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-s); color: var(--mute); font-weight: 500; }
 .ibtn:hover { background: var(--card); color: var(--ink); }
 .ibtn[aria-current="page"] { background: var(--card); color: var(--accent); }
+.tools .ibtn[lang] { line-height: 1; }
+.tools .ibtn[lang="en"] { font-size: 14px; letter-spacing: 0.02em; }
 .tools .ibtn[lang="ar"] { font-family: var(--f-display); font-size: 20px; }
 body:has(main[data-view="learn"]) #zenbtn { display: none; }
 
@@ -340,7 +342,7 @@ dialog.place .close { position: absolute; top: 12px; inset-inline-end: 12px; }
 .res-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .res-keys .chips { margin-top: 8px; }
 .kchip { display: inline-flex; align-items: center; gap: 9px; color: var(--ink-2); font-size: 13px; margin-inline-end: 8px; }
-.kchip b, .kcap { display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 9px; border-radius: 7px; background: var(--key); border: 1px solid var(--line); box-shadow: 0 2px 0 var(--line-strong); color: var(--ink); font-weight: 500; }
+.kchip b, .kcap { display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 9px; border-radius: 7px; line-height: 1; background: var(--key); border: 1px solid var(--line); box-shadow: 0 2px 0 var(--line-strong); color: var(--ink); font-weight: 500; }
 .kchip b { font-family: var(--f-text); font-size: 17px; }
 .thist, .coderes { display: grid; gap: 16px; margin-top: 16px; }
 .hist.card { padding: 20px 26px; }
@@ -558,7 +560,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
   main[data-view="learn"] { grid-template-columns: minmax(0, 1fr); }
   main[data-view="learn"] > .bench { grid-column: 1; }
   main[data-view="learn"] > .bench { display: flex; justify-content: flex-start; gap: 14px; margin-bottom: 12px; text-align: start; }
-  .bench > .plate { width: 76px; }
+  .bench > .plate { flex: none; width: 76px; }
   .benchrow { margin-inline-start: auto; }
   .keys-grid { grid-template-columns: minmax(0, 1fr); }
   .res-top.has-plate { grid-template-columns: 130px minmax(0, 1fr); }

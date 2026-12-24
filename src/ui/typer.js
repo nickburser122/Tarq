@@ -8,7 +8,7 @@ import {
 } from "../engine/tracks.js";
 import { resultNodes } from "../features/code.js";
 import { fingerOf } from "../input/keys.js";
-import { U, glyph, go, h, icon, pct, placeCaret, render, zenActive } from "./dom.js";
+import { U, glyph, go, h, icon, pct, placeCaret, render, seatGlyphs, zenActive } from "./dom.js";
 import { platePic } from "./plate.js";
 
 function buildKeyboard(opts) {
@@ -52,6 +52,7 @@ function buildKeyboard(opts) {
         const m = lay.map[code];
         keys[code].firstChild.textContent = m ? glyph(m[layer ? 1 : 0]) : "";
       }
+      seatGlyphs();
     },
     clearHint() {
       while (hot.length) hot[0].classList.remove("hint");
@@ -222,6 +223,7 @@ function buildStrip() {
     h("button", { type: "button", class: "step", "aria-label": t("step.less"), disabled: k <= (tr === "letters" ? 2 : 1), onclick: () => stepKeys(-1) }, "−"),
     h("button", { type: "button", class: "step", "aria-label": t("step.more"), disabled: k >= ord.length, onclick: () => stepKeys(1) }, "+")
   );
+  seatGlyphs();
 }
 
 function stepKeys(d) {
