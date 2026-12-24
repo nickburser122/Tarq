@@ -236,6 +236,7 @@ function adoptSettings(raw) {
   if (!S.noSave) {
     clearTimeout(saveTimer);
     saveTimer = null;
+    if (tabState().dirty) scheduleSave();
   }
   refreshDerived();
   return true;
@@ -260,10 +261,10 @@ function saveNow(force) {
   for (const lid in S.data.layouts) prunePairs(S.data.layouts[lid]);
   S.data.saved = Date.now();
   const json = JSON.stringify(S.data);
-  storeSet(KEY_D, json);
-  T.raw = json;
-  T.dirty = false;
+  T.raw = storeSet(KEY_D, json) ? json : storeGet(KEY_D);
+  T.dirty = T.raw !== json;
   if (!T.lease) takeLease(T);
+  if (T.dirty) S.storage = "memory";
   return true;
 }
 

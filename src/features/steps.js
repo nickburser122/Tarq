@@ -7,6 +7,7 @@ import { newLesson } from "../engine/tracks.js";
 import { fingerOf } from "../input/keys.js";
 import { isShortcut } from "../input/modifiers.js";
 import { U, go, h, render, startPlacement } from "../ui/dom.js";
+import { platePic } from "../ui/plate.js";
 import { hwNote } from "../ui/practice.js";
 import { confirmBtn, rowLabel, setSetting, syncRows } from "../ui/settings.js";
 import { seg } from "../ui/stats.js";
@@ -169,7 +170,7 @@ function renderSteps() {
     extra = h("div", null, h("ul", { class: "posture" }, h("li", null, t("fs.p1")), h("li", null, t("fs.p2")), h("li", null, t("fs.p3"))), h("div", { class: "sub" }, t("fs.pace")), box);
   }
   U.main.append(...[
-    h("div", { class: "card stepcard" },
+    h("div", { class: "card stepcard" }, h("div", null,
       h("div", { class: "stepmeta" }, t("fs.title") + " \u00B7 " + t("fs.of") + " " + nf(i + 1) + " / " + nf(STEP_COUNT)),
       h("h2", null, t("fs.s" + (i + 1) + ".t")),
       h("p", { class: "stepbody" }, t("fs.s" + (i + 1) + ".b")),
@@ -179,6 +180,7 @@ function renderSteps() {
         h("button", { type: "button", class: "btn go", onclick: last ? () => finishSteps("done") : stepsNext }, last ? t("fs.finish") : t("fs.next")),
         last ? null : h("button", { type: "button", class: "btn", onclick: () => { st.skipped = true; stepsNext(); } }, t("fs.skip")),
         h("button", { type: "button", class: "btn", onclick: skipAllSteps }, t("fs.skipall")))),
+      platePic(Array.from({ length: STEP_COUNT }, (_, n) => (n <= i ? 1 : 0)), 150)),
     kbwrap
   ].filter(Boolean));
   const hw = hwNote();

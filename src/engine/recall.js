@@ -70,9 +70,13 @@ function weaveLesson(words, tr, b) {
   }
   const result = [];
   const last = new Map();
+  const costs = new Map();
   const cost = w => {
+    const known = costs.get(w);
+    if (known !== undefined) return known;
     let score = w.length * 0.24;
     for (let j = 1; j < w.length; j++) score += book.items.get(w.slice(j - 1, j + 1))?.weight || 0;
+    costs.set(w, score);
     return score;
   };
   const avg = words.reduce((s, w) => s + cost(w), 0) / n;

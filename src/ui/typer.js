@@ -9,7 +9,7 @@ import {
 import { resultNodes } from "../features/code.js";
 import { fingerOf } from "../input/keys.js";
 import { U, glyph, go, h, icon, pct, placeCaret, render, zenActive } from "./dom.js";
-import { setSetting } from "./settings.js";
+import { platePic } from "./plate.js";
 
 function buildKeyboard(opts) {
   const lay = layoutInfo();
@@ -42,6 +42,7 @@ function buildKeyboard(opts) {
   const space = h("div", { class: "k mod", style: "--w:6.25" }, h("span", { class: "kk" }));
   if (S.view === "learn" && !opts.onClick) root.append(row(mod(1.25, "Ctrl"), mod(1.25, "⌘"), mod(1.25, "Alt"), space, mod(1.25, "Alt"), mod(1.25, "⌘"), mod(1.25, "Fn"), mod(1.25, "Ctrl")));
   else root.append(row(spacer(3.75), space));
+  const hot = root.getElementsByClassName("hint");
   const api = {
     root, keys, shifts, space, layer: -1,
     update(layer) {
@@ -53,7 +54,7 @@ function buildKeyboard(opts) {
       }
     },
     clearHint() {
-      root.querySelectorAll(".hint").forEach(e => e.classList.remove("hint"));
+      while (hot.length) hot[0].classList.remove("hint");
     }
   };
   api.update(0);
@@ -97,6 +98,7 @@ function renderTyper(append) {
   }
   box.setAttribute("dir", !code && lay.lang === "ar" ? "rtl" : "ltr");
   box.setAttribute("lang", code ? "en" : lay.lang);
+  if (box.parentElement) box.parentElement._after = () => flowScroll(true);
   let host = box;
   if (flow) {
     if (!U.flow) {
@@ -106,12 +108,13 @@ function renderTyper(append) {
     host = U.flow;
   }
   U.spans = [];
+  const batch = document.createDocumentFragment();
   const fresh = [];
   let w = null;
   S.lesson.chars.forEach(ch => {
     if (!w) {
       w = h("span", { class: "w" });
-      host.append(w);
+      batch.append(w);
       fresh.push(w);
     }
     const sp = document.createElement("span");
@@ -132,35 +135,33 @@ function renderTyper(append) {
     });
   }
   for (let i = 0; i < U.spans.length; i++) paint(i);
-  flowScroll();
+  host.append(batch);
+  flowScroll(true);
   caretLearn();
 }
 
-function flowScroll() {
+function flowScroll(force) {
   const f = U.flow;
   const l = S.lesson;
   if (!f || !l || !f.isConnected) return;
   const el = U.spans[Math.min(l.idx, U.spans.length - 1)];
   if (!el) return;
   const word = el.closest(".w") || el;
+  if (!force && f._word === word) return;
+  f._word = word;
   const lh = parseFloat(getComputedStyle(U.typer).lineHeight);
   if (!(lh > 0)) return;
   const fr = f.getBoundingClientRect();
   let y = Math.max(0, word.getBoundingClientRect().top - fr.top - lh);
   const hist = Array.from(f.querySelectorAll(".w.hist"));
-  const doomed = hist.filter(x => x.getBoundingClientRect().bottom - fr.top <= y - lh);
-  if (doomed.length || hist.length > 400) {
-    const stay = Array.from(f.children).find(k => doomed.indexOf(k) < 0 && hist.slice(0, Math.max(0, hist.length - 400)).indexOf(k) < 0);
+  const over = Math.max(0, hist.length - 400);
+  const doomed = new Set(hist.filter((x, i) => i < over || x.getBoundingClientRect().bottom - fr.top <= y - lh));
+  if (doomed.size) {
+    const stay = Array.from(f.children).find(k => !doomed.has(k));
     const before = stay ? stay.getBoundingClientRect().top : 0;
     doomed.forEach(x => x.remove());
-    hist.slice(0, Math.max(0, hist.length - 400)).forEach(x => x.remove());
     const after = stay ? stay.getBoundingClientRect().top : 0;
     y = Math.max(0, y - (before - after));
-    f.style.transition = "none";
-    f.style.transform = "translateY(" + (-y).toFixed(1) + "px)";
-    void f.offsetHeight;
-    f.style.transition = "";
-    return;
   }
   f.style.transform = "translateY(" + (-y).toFixed(1) + "px)";
 }
@@ -292,16 +293,26 @@ function updateMeta() {
   if (!el) return;
   const r = S.lastResult;
   el.textContent = "";
-  if (r) el.append(...resultNodes(r));
+  if (!r) return;
+  if (U.struck) el.append(platePic(U.struck, 32));
+  el.append(h("span", null, resultNodes(r)));
 }
 
 function updateMeter() {
-  const el = document.getElementById("wordCount"), l = S.lesson;
+  const el = document.getElementById("wordCount");
+  const l = S.lesson;
   if (!el || !l) return;
-  const total = l.chars.filter(c => c === " ").length + 1;
-  const count = l.chars.slice(0, l.idx).filter(c => c === " ").length;
+  if (U.plate) U.plate.sync(l);
+  if (!l.gaps) {
+    l.gaps = new Uint16Array(l.chars.length + 1);
+    for (let i = 0; i < l.chars.length; i++) l.gaps[i + 1] = l.gaps[i] + (l.chars[i] === " " ? 1 : 0);
+  }
+  const count = l.gaps[l.idx];
+  if (el._lesson === l && el._count === count) return;
+  el._lesson = l;
+  el._count = count;
+  const total = l.gaps[l.chars.length] + 1;
   el.replaceChildren(h("bdi", { dir: "ltr" }, h("strong", null, nf(count)), " / " + nf(total)), bilingual(" words", " كلمة"));
-  document.getElementById("dial").style.setProperty("--portion", Math.max(3, l.idx / l.chars.length * 100) + "%");
 }
 
 function updateLive() {

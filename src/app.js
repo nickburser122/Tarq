@@ -3,6 +3,7 @@ import { loadAll, onConflict, onStorageEvent, releaseLease, saveNow } from "./co
 import { newLesson } from "./engine/tracks.js";
 import { applyKbFade, clearShift, trackShift } from "./input/keys.js";
 import { U, applyChrome, clearFade, mountShell, quietNote, redoCaret, render } from "./ui/dom.js";
+import { repaintPlates } from "./ui/plate.js";
 import { onKeyDown, setFocused } from "./ui/practice.js";
 
 function boot() {
@@ -20,11 +21,11 @@ function boot() {
   window.addEventListener("pointermove", clearFade);
   window.addEventListener("pointerdown", () => { U.tabbed = false; clearFade(); });
   window.addEventListener("resize", redoCaret);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", repaintPlates);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(redoCaret);
   window.addEventListener("blur", () => {
     setFocused(false);
-    U.shiftL = false;
-    U.shiftR = false;
+    clearShift();
     saveNow();
   });
   window.addEventListener("focus", () => setFocused(true));

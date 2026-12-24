@@ -37,25 +37,28 @@ test("the mark renders to valid PNGs of the requested size", () => {
   });
 });
 
-test("the PNG has a transparent corner, a terracotta tile and a light bar", () => {
+test("the PNG has a transparent corner, a patina tile, a pale head and a brass handle", () => {
   const img = decode(markPng(180));
   assert.equal(img.px(0, 0)[3], 0);
-  const tile = img.px(30, 30);
-  assert.ok(tile[3] > 250 && Math.abs(tile[0] - 0xB0) < 6 && Math.abs(tile[1] - 0x45) < 6 && Math.abs(tile[2] - 0x2B) < 6, tile.join(","));
-  const bar = img.px(90, Math.round(180 * 44.5 / 64));
-  assert.ok(bar[0] > 240 && bar[1] > 240 && bar[2] > 240 && bar[3] > 250, bar.join(","));
+  const tile = img.px(141, 141);
+  assert.ok(tile[3] > 250 && Math.abs(tile[0] - 0x2B) < 6 && Math.abs(tile[1] - 0x4A) < 6 && Math.abs(tile[2] - 0x45) < 6, tile.join(","));
+  const head = img.px(98, 70);
+  assert.ok(head[0] > 225 && head[1] > 230 && head[2] > 225 && head[3] > 250, head.join(","));
+  const haft = img.px(97, 125);
+  assert.ok(Math.abs(haft[0] - 0xD3) < 6 && Math.abs(haft[1] - 0xB6) < 6 && Math.abs(haft[2] - 0x7C) < 6, haft.join(","));
 });
 
-test("the bar is at least 7 units tall at 16 pixels", () => {
+test("the hammer head stays legible at 32 pixels", () => {
   const img = decode(markPng(32));
   const rows = [];
   for (let y = 0; y < 32; y++) if (img.px(16, y)[0] > 200 && img.px(16, y)[1] > 200) rows.push(y);
-  assert.ok(rows.length >= 3, "bar rows at 32px: " + rows.length);
+  assert.ok(rows.length >= 3, "head rows at 32px: " + rows.length);
 });
 
-test("the favicon and the header mark use the same bar", () => {
-  assert.ok(template.includes("x=%2720%27 y=%2741%27 width=%2724%27 height=%277%27 rx=%273.5%27"));
-  assert.ok(dom.includes("{ x: 20, y: 41, width: 24, height: 7, rx: 3.5 }"));
+test("the favicon and the header mark use the same hammer head", () => {
+  const head = "M20 19h8v-3h13l13 7v4l-13 6H28v-3h-8z";
+  assert.ok(template.includes(head));
+  assert.ok(dom.includes(head));
 });
 
 test("the page declares PNG fallbacks, a description and both theme colours", () => {
@@ -63,8 +66,8 @@ test("the page declares PNG fallbacks, a description and both theme colours", ()
   assert.ok(template.includes('rel="apple-touch-icon"'));
   assert.ok(template.includes("{{icon32}}") && template.includes("{{icon180}}"));
   assert.ok(template.includes('<meta name="description"'));
-  assert.ok(template.includes('name="theme-color" content="#B0452B"'));
-  assert.ok(template.includes('name="theme-color" content="#E0795A"'));
+  assert.ok(template.includes('name="theme-color" content="#D9DFDA"'));
+  assert.ok(template.includes('name="theme-color" content="#141918"'));
   assert.ok(template.includes("prefers-color-scheme: dark"));
   assert.ok(template.includes("<title>Tarq · typing trainer</title>"));
 });

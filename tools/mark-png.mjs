@@ -1,9 +1,13 @@
 import zlib from "node:zlib";
 
-const TILE = [3, 3, 58, 58, 14];
-const BAR = [20, 41, 24, 7, 3.5];
-const TILE_RGB = [0xB0, 0x45, 0x2B];
-const BAR_RGB = [255, 255, 255];
+const TILE = [2, 2, 60, 60, 16];
+const HAFT = [30, 31, 9, 24, 4];
+const DENT = [13, 39.5, 7, 7, 3.5];
+const FACE = [11, 15, 11, 19, 2.5];
+const HEAD = [[20, 19], [28, 19], [28, 16], [41, 16], [54, 23], [54, 27], [41, 33], [28, 33], [28, 30], [20, 30]];
+const TILE_RGB = [0x2B, 0x4A, 0x45];
+const BRASS_RGB = [0xD3, 0xB6, 0x7C];
+const HEAD_RGB = [0xE8, 0xED, 0xE8];
 const SUB = 4;
 
 function inRound(px, py, r) {
@@ -14,6 +18,22 @@ function inRound(px, py, r) {
   const dx = px - cx;
   const dy = py - cy;
   return dx * dx + dy * dy <= rad * rad;
+}
+
+function inPoly(px, py, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i];
+    const [xj, yj] = pts[j];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function colorAt(px, py) {
+  if (inRound(px, py, FACE) || inPoly(px, py, HEAD)) return HEAD_RGB;
+  if (inRound(px, py, HAFT) || inRound(px, py, DENT)) return BRASS_RGB;
+  return inRound(px, py, TILE) ? TILE_RGB : null;
 }
 
 const CRC = (() => {
@@ -56,7 +76,7 @@ function markPng(size) {
         for (let sx = 0; sx < SUB; sx++) {
           const px = (x + (sx + 0.5) / SUB) * scale;
           const py = (y + (sy + 0.5) / SUB) * scale;
-          const rgb = inRound(px, py, BAR) ? BAR_RGB : inRound(px, py, TILE) ? TILE_RGB : null;
+          const rgb = colorAt(px, py);
           if (rgb) {
             r += rgb[0];
             g += rgb[1];
