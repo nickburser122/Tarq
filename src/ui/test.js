@@ -8,6 +8,7 @@ import { newWordsLesson } from "../engine/tracks.js";
 import { produceChars } from "../input/keys.js";
 import { isShortcut, wordDelete } from "../input/modifiers.js";
 import { U, bdi, clearFade, glyph, go, h, pct, placeCaret, quietNote, render, typingFade, zenActive, zenEsc } from "./dom.js";
+import { platePic, strokeMarks } from "./plate.js";
 import { hwNote, noteHardware, setFocused } from "./practice.js";
 import { sessionCard } from "./session.js";
 import { setSetting } from "./settings.js";
@@ -213,19 +214,22 @@ function updateTestLive() {
   const T = S.test;
   const el = U.tlive;
   if (!el || !T) return;
-  el.textContent = "";
   const now = performance.now();
   let main;
   if (T.mode === "time") {
     const left = T.running ? Math.max(0, Math.ceil((T.start + T.amt * 1000 - now) / 1000)) : T.amt;
-    main = bdi(nf(left));
-  } else main = bdi(nf(T.wi) + " / " + nf(T.words.length));
-  el.append(h("span", { class: "tbig" }, main));
+    main = nf(left);
+  } else main = nf(T.wi) + " / " + nf(T.words.length);
+  const parts = [main];
   if (S.settings.liveWpm && T.running) {
     const mins = (now - T.start) / 60000;
-    if (mins > 0.04) el.append(h("span", { class: "tsub" }, bdi(nf(testNetNow(T) / 5 / mins) + " " + t("wpm"))));
+    if (mins > 0.04) parts.push(nf(testNetNow(T) / 5 / mins) + " " + t("wpm"));
   }
-  if (S.settings.liveAcc && T.strokes > 0) el.append(h("span", { class: "tsub" }, bdi(pct((T.strokes - T.bad) / T.strokes))));
+  if (S.settings.liveAcc && T.strokes > 0) parts.push(pct((T.strokes - T.bad) / T.strokes));
+  const key = parts.join("|");
+  if (el._key === key) return;
+  el._key = key;
+  el.replaceChildren(...parts.map((p, i) => h("span", { class: i ? "tsub" : "tbig" }, bdi(p))));
 }
 
 function tickTest() {
@@ -370,7 +374,7 @@ function renderTestResult() {
       h("button", { type: "button", class: "btn", onclick: () => newTest(true) }, t("tr.repeat")),
       practiceWords(T).length ? h("button", { type: "button", class: "btn", id: "practisewords", onclick: () => { if (newWordsLesson(practiceWords(T))) go("learn"); } }, t("tr.practise")) : null,
       r.custom ? h("span", { class: "msg" }, t("tr.customNote")) : r.fed ? h("span", { class: "msg" }, t("tr.fed")) : null);
-  U.tbody.append(resultCard(r, layoutInfo().lang, acts, true));
+  U.tbody.append(resultCard(Object.assign({}, r, { marks: strokeMarks(T.log) }), layoutInfo().lang, acts, true));
   if (sessionDue()) U.tbody.append(sessionCard(() => testNew(false)));
   renderTestHistory();
 }
@@ -389,7 +393,8 @@ function resultCard(r, lang, acts, showTime) {
       r.miss.length ? h("div", null, h("div", { class: "sl" }, t("tr.miss")), chips(r.miss, x => "× " + nf(x.e))) : null)
     : h("p", { class: "mute" }, t("tr.noKeys"));
   return h("div", { class: "card rcard" },
-    h("div", { class: "res-top" },
+    h("div", { class: r.marks && r.marks.length ? "res-top has-plate" : "res-top" },
+      r.marks && r.marks.length ? platePic(r.marks, 170) : null,
       h("div", { class: "heroes" },
         h("div", { class: "hero" }, h("div", { class: "sl" }, t("wpm")), h("div", { class: "hv" }, bdi(nf(r.wpm))), pbLine),
         h("div", { class: "hero" }, h("div", { class: "sl" }, t("tr.acc")), h("div", { class: "hv" }, bdi(pct(r.acc))))),

@@ -60,15 +60,35 @@ function wrongShift(code) {
   return LEFT_HAND.has(code) ? !U.shiftR : !U.shiftL;
 }
 
+const held = new Set();
+
+function releaseKeys() {
+  held.forEach(el => el.classList.remove("down"));
+  held.clear();
+}
+
+function pressKey(e, down) {
+  const kb = U.kb;
+  if (e.key === "Meta") releaseKeys();
+  if (!kb || (down && (e.metaKey || e.ctrlKey))) return;
+  const el = e.code === "Space" ? kb.space : e.code === "ShiftLeft" ? kb.shifts[0] : e.code === "ShiftRight" ? kb.shifts[1] : kb.keys[e.code];
+  if (!el) return;
+  el.classList.toggle("down", down);
+  if (down) held.add(el);
+  else held.delete(el);
+}
+
 function trackShift(e) {
   if (e.repeat) return;
   const down = e.type === "keydown";
+  pressKey(e, down);
   if (e.code === "ShiftLeft") U.shiftL = down;
   else if (e.code === "ShiftRight") U.shiftR = down;
   if (typeof e.getModifierState === "function") setCapsNote(e.getModifierState("CapsLock"));
 }
 
 function clearShift() {
+  releaseKeys();
   U.shiftL = false;
   U.shiftR = false;
 }

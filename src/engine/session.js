@@ -164,6 +164,7 @@ function finishLesson(ts, hooks) {
   }
   if (lesson.free) {
     recordSession("l", S.settings.layout, wpm, acc, dur, n);
+    noteWork(dur, n, lesson.errs);
     scheduleSave();
     hooks.finished();
     return;

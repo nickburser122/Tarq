@@ -1,7 +1,8 @@
 import { dayKey, dayNum, heatCells, numToKey, personalBests, rolling, summary } from "../core/history.js";
-import { S, nf, t, uiLang } from "../core/state.js";
+import { S, bilingual, nf, t, uiLang } from "../core/state.js";
 import { codeLabel } from "../features/code.js";
 import { bdi, h, pct } from "./dom.js";
+import { lessonMarks, platePic, workbench } from "./plate.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const RANGES = [{ v: "30" }, { v: "90" }, { v: "all" }];
@@ -308,17 +309,26 @@ function tableView(sm, K) {
       h("tbody", null, rows.map(r => h("tr", null, h("td", null, longDate(r.key)), h("td", { class: "num" }, nf(r.s)), h("td", { class: "num" }, bdi(dur(r.ms))), h("td", { class: "num" }, bdi(nf(r.wpm))), h("td", { class: "num" }, bdi(pct(r.acc)))))))));
 }
 
+function shelf(lid) {
+  const recent = S.data.lessons.filter(l => l.lid === lid && l.n > 0).slice(-10);
+  if (!recent.length) return null;
+  return h("section", { class: "card pgcard" },
+    h("div", { class: "pgh" }, h("div", { class: "sub" }, bilingual("Recent lessons", "الدروس الأخيرة")), h("div", { class: "sub" }, bilingual("One plate per lesson. Tinted dents are misses.", "صفيحة لكل درس، والعلامات الملوّنة أخطاء."))),
+    h("ul", { class: "shelf" }, recent.map(l => h("li", null, platePic(lessonMarks(l), 72), h("span", null, bdi(nf(l.wpm) + " " + t("wpm")))))));
+}
+
 function renderProgress(seg, rerender) {
   const K = S.keysUI;
   const lid = S.settings.layout;
   const now = Date.now();
   const sm = summary(lid, now);
   sm.todayKey = dayKey(now);
-  if (!sm.rows.length) return [h("p", { class: "empty" }, t("pg.empty"))];
+  if (!sm.rows.length) return [h("div", { class: "blank" }, workbench(), h("p", null, t("pg.empty")))];
   const range = seg(RANGES.map(r => ({ v: r.v, l: r.v === "all" ? t("pg.rall") : t("pg.rN").replace("{n}", nf(Number(r.v))) })), K.range, v => { K.range = v; rerender(); });
   range.setAttribute("aria-label", t("pg.range"));
   return [
     tiles(sm),
+    shelf(lid),
     h("div", { class: "tabs pgrange" }, h("span", { class: "gap" }), range),
     trends(sm, K),
     heatmap(lid, now),

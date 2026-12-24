@@ -2,6 +2,7 @@ import { bestOf, codePbKey, notePb, pbOf, recordSession } from "../core/history.
 import { S } from "../core/state.js";
 import { CODE_IDS, CODE_SETS } from "../data/code-sets.js";
 import { LAYOUTS } from "../data/layouts.js";
+import { noteWork } from "./sessionlen.js";
 import { skillOf } from "./skill.js";
 import { charStat, layoutData } from "./stats.js";
 import { consistency } from "./test.js";
@@ -164,6 +165,7 @@ function finishCode(lesson, durMs) {
     isPb: pbPrev != null && rec.wpm > pbPrev
   };
   if (keys > 0) {
+    noteWork(lesson.act > 0 ? Math.min(dur, lesson.act) : dur, keys, lesson.bad);
     S.data.code.push(rec);
     if (S.data.code.length > 200) S.data.code.splice(0, S.data.code.length - 200);
     notePb(codePbKey(rec), rec.wpm, rec.acc, rec.ts);

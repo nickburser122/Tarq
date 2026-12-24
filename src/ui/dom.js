@@ -7,12 +7,13 @@ import { renderCode, stopCodeClock } from "../features/code.js";
 import { freeLessonFits, newFreeLesson, renderFree } from "../features/free.js";
 import { renderShortcuts } from "../features/shortcuts.js";
 import { renderSteps } from "../features/steps.js";
+import { repaintPlates } from "./plate.js";
 import { renderPractice } from "./practice.js";
 import { renderSettings, setSetting, syncRows } from "./settings.js";
 import { renderKeys } from "./stats.js";
 import { renderTest, stopTick } from "./test.js";
 
-const U = { main: null, typer: null, spans: [], kb: null, rows: [], nav: null, tools: null, memo: {}, tick: null, tword: [], tshown: null };
+const U = { main: null, typer: null, spans: [], kb: null, plate: null, struck: null, rows: [], nav: null, tools: null, memo: {}, tick: null, tword: [], tshown: null };
 
 function h(tag, attrs) {
   const el = document.createElement(tag);
@@ -182,15 +183,14 @@ function renderNav() {
   mark.setAttribute("viewBox", "0 0 64 64");
   mark.setAttribute("class", "mark");
   mark.setAttribute("aria-hidden", "true");
-  [["rect", { x: 3, y: 3, width: 58, height: 58, rx: 14 }], ["rect", { x: 20, y: 41, width: 24, height: 7, rx: 3.5 }]].forEach(q => {
+  MARK.forEach(q => {
     const el = document.createElementNS(NS, q[0]);
     for (const k in q[1]) el.setAttribute(k, String(q[1][k]));
     mark.append(el);
   });
   const wl = h("span", { class: "wl", lang: "en" }, "Tarq");
   const wa = h("span", { class: "wa", lang: "ar", dir: "rtl" }, "طَرق");
-  const cur = h("i", { "aria-hidden": "true" });
-  U.brand.append(mark, h("span", { class: "wm" }, ar ? [wa, cur, wl] : [wl, cur, wa]));
+  U.brand.append(mark, h("span", { class: "wm" }, ar ? [wa, wl] : [wl, wa]));
   U.nav.textContent = "";
   renderTools();
   ["learn", "practice", "test", "shortcuts"].forEach(v => {
@@ -202,7 +202,16 @@ function renderNav() {
   });
 }
 
+const MARK = [
+  ["rect", { class: "tile", x: 2, y: 2, width: 60, height: 60, rx: 16 }],
+  ["rect", { class: "haft", x: 30, y: 31, width: 9, height: 24, rx: 4 }],
+  ["rect", { class: "haft", x: 13, y: 39.5, width: 7, height: 7, rx: 3.5 }],
+  ["path", { class: "head", d: "M20 19h8v-3h13l13 7v4l-13 6H28v-3h-8z" }],
+  ["rect", { class: "head", x: 11, y: 15, width: 11, height: 19, rx: 2.5 }]
+];
+
 const ICONS = {
+  close: [["path", { d: "M6 6l12 12M18 6L6 18" }]],
   sun: [["circle", { cx: 12, cy: 12, r: 4 }], ["path", { d: "M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" }]],
   learn: [["path", { d: "M2 9l10-5 10 5-10 5zM6 11v6q6 4 12 0v-6M22 9v7" }]],
   practice: [["rect", { x: 2, y: 5, width: 20, height: 14, rx: 3 }], ["path", { d: "M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8" }]],
@@ -238,6 +247,7 @@ function setTheme(v) {
   applyChrome();
   scheduleSave();
   renderTools();
+  repaintPlates();
   if (S.view === "settings") syncRows();
 }
 
@@ -323,6 +333,7 @@ function render() {
   U.main.dataset.view = S.view;
   U.typer = null;
   U.kb = null;
+  U.plate = null;
   if (S.view === "learn") renderPractice();
   else if (S.view === "practice") renderFree();
   else if (S.view === "steps") renderSteps();

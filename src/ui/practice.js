@@ -4,6 +4,7 @@ import { newCodeLesson } from "../engine/code.js";
 import { startFromFirstKeys } from "../engine/order.js";
 import { handleChar, needsEscConfirm } from "../engine/session.js";
 import { layoutData } from "../engine/stats.js";
+import { resetSession } from "../engine/sessionlen.js";
 import { learnTrack, newLesson, trackList } from "../engine/tracks.js";
 import { LAYOUT_BY_LANG } from "../data/layouts.js";
 import { codeHooks, dropdown, stopCodeClock, updateClock } from "../features/code.js";
@@ -13,6 +14,7 @@ import { extraToggles, startSteps, stepsOnKey } from "../features/steps.js";
 import { backspaceLesson, produceChars, shiftAccount } from "../input/keys.js";
 import { isShortcut } from "../input/modifiers.js";
 import { U, go, h, icon, quietNote, render, startPlacement, typingFade, zenActive, zenEsc } from "./dom.js";
+import { plate, workbench } from "./plate.js";
 import { endSessionIfDue } from "./session.js";
 import { seg } from "./stats.js";
 import { setSetting } from "./settings.js";
@@ -50,9 +52,10 @@ function lessonTools() {
   return h("div", { class: "lessonTools" }, lang, trackBar());
 }
 
-function lessonMeter() {
+function lessonBench() {
   const reset = bilingual("New lesson", "درس جديد");
-  return h("div", { class: "meter" }, h("span", { id: "dial", "aria-hidden": "true" }), h("span", { id: "wordCount" }), h("span", { class: "rule" }), h("button", { class: "ibtn", type: "button", title: reset, "aria-label": reset, onclick: restartLesson }, icon("restart")), h("button", { class: "ibtn", type: "button", title: t("tool.zen"), "aria-label": t("tool.zen"), onclick: () => document.getElementById("zenbtn").click() }, icon("zen")));
+  U.plate = plate(212);
+  return h("aside", { class: "bench", "aria-label": bilingual("This lesson", "هذا الدرس") }, U.plate.root, h("span", { id: "wordCount" }), h("span", { id: "result" }), h("div", { class: "benchrow" }, h("button", { class: "ibtn", type: "button", title: reset, "aria-label": reset, onclick: restartLesson }, icon("restart")), h("button", { class: "ibtn", type: "button", title: t("tool.zen"), "aria-label": t("tool.zen"), onclick: () => document.getElementById("zenbtn").click() }, icon("zen"))));
 }
 
 function lessonDock(fresh) {
@@ -77,8 +80,10 @@ function renderPractice() {
     fresh ? h(
       "dialog",
       { class: "place", onkeydown: e => e.stopPropagation(), "aria-label": bilingual("First steps", "الخطوات الأولى") },
-      h("button", { type: "button", class: "ibtn", "aria-label": bilingual("Close", "إغلاق"), onclick: e => e.currentTarget.closest("dialog").close() }, "×"),
-      h("button", { type: "button", class: "btn", onclick: startSteps }, t(S.data.onboard === "steps" && S.data.onboardStep > 0 ? "fs.resume" : "fs.new")),
+      h("button", { type: "button", class: "ibtn close", "aria-label": bilingual("Close", "إغلاق"), onclick: e => e.currentTarget.closest("dialog").close() }, icon("close")),
+      workbench(),
+      h("div", null, h("h2", null, bilingual("Where do you want to start?", "من أين تريد أن تبدأ؟")), h("div", { class: "choices" },
+      h("button", { type: "button", class: "btn go", onclick: startSteps }, t(S.data.onboard === "steps" && S.data.onboardStep > 0 ? "fs.resume" : "fs.new")),
       h("button", { type: "button", class: "btn", onclick: () => {
         startFromFirstKeys();
         newLesson();
@@ -88,18 +93,19 @@ function renderPractice() {
         S.data.onboard = "done";
         startPlacement();
       } }, t("fs.know")),
-      h("span", { class: "msg" }, t("pl.note"))) : null,
+      h("span", { class: "msg" }, t("pl.note"))))) : null,
     h(
       "div",
       { class: "card pcard" },
-      h("div", { class: "lessonHead" }, h("div", { class: "strip", id: "strip" }), lessonMeter()),
+      h("div", { class: "lessonHead" }, h("div", { class: "strip", id: "strip" })),
       stage,
       h("div", { class: "footline" }, h("button", { type: "button", class: "why", id: "why", hidden: true, "aria-expanded": "false", onmousedown: e => e.preventDefault(), onclick: () => {
         S.whyOpen = !S.whyOpen;
         updateWhy();
       } }),
-      h("div", { class: "meta", "aria-live": "off" }, h("span", { id: "result" }), h("span", { id: "live", class: "live" })))
+      h("span", { id: "live", class: "live" }))
     ),
+    lessonBench(),
     kbwrap, lessonDock(fresh)
   ].filter(Boolean));
   const hw = hwNote();
@@ -123,6 +129,7 @@ const hooks = {
     updateLive();
   },
   finished() {
+    if (U.plate) U.struck = U.plate.marks();
     if (endSessionIfDue(newLesson)) return;
     newLesson();
     if (U.typer) {
@@ -130,7 +137,7 @@ const hooks = {
       buildStrip();
       updateMeta();
       updateWhy();
-          updateLive();
+      updateLive();
       setHint();
     }
   }
@@ -143,6 +150,14 @@ function setFocused(v) {
 }
 
 function restartLesson() {
+  if (U.typer && !U.typer.isConnected) {
+    resetSession();
+    if (S.view === "practice") newFreeLesson();
+    else if (S.view === "code") newCodeLesson();
+    else newLesson();
+    render();
+    return;
+  }
   if (S.view === "practice" && !codeMode()) {
     newFreeLesson();
     if (U.typer) {

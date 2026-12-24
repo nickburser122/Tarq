@@ -54,13 +54,10 @@ async function main() {
   if (problems.length) throw new Error("module boundaries violated:\n" + problems.join("\n"));
   const dev = process.argv.includes("--dev");
   const html = await bundle({ entry: dev ? "dev.js" : "main.js" });
-  const file = path.join(root, dev ? "dev.html" : "index.html");
+  const file = dev ? path.join(root, "dev.html") : path.join(root, "public", "index.html");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, html);
   console.log(path.basename(file), (Buffer.byteLength(html) / 1024).toFixed(0) + " KB");
-  if (!dev) {
-    fs.mkdirSync(path.join(root, "public"), { recursive: true });
-    fs.writeFileSync(path.join(root, "public", "index.html"), html);
-  }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

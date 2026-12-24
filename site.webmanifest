@@ -1,0 +1,10 @@
+{
+  "name": "Tarq typing trainer",
+  "short_name": "Tarq",
+  "description": "A quiet typing trainer for English and Arabic.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#D9DFDA",
+  "theme_color": "#D9DFDA",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
